@@ -12,11 +12,13 @@ MODEL_ID = "claude-sonnet-5-5"
 DISPLAY_NAME = "Claude Sonnet 5.5"
 SUPPORTS_STRUCTURED_OUTPUT = True
 SUPPORTS_TOOLS = True
+# Anthropic keeps what was sent for 5 minutes; reading it back costs a fraction of sending it again
+CACHE = {"type": "ephemeral"}
 NOTES = (
     "Called on the Anthropic API, not Bedrock. temperature is accepted but ignored: "
     "Sonnet 5.5 rejects non-default sampling values. max_tokens includes the model's "
     "thinking. If Claude declines a request, the API retries it on a fallback model, "
-    "while the response's `model` still says claude-sonnet-5-5."
+    "while the response's `model` still says claude-sonnet-5-5. With tools, prompt caching is on."
 )
 
 
@@ -56,8 +58,13 @@ async def claude_sonnet_5_5_function(request: LLMRequest) -> dict:
         f"{request.user_prompt}\n\nContext:\n{request.context}"
         if request.context else request.user_prompt
     )
+    # In a tool loop everything is sent again at each step, so it is cached: this mark covers the tools and the system
+    # prompt, the same for every question. Without tools there is one call and nothing would read the cache.
+    system = request.system_prompt
+    if request.tools and system:
+        system = [{"type": "text", "text": system, "cache_control": CACHE}]
     messages = [
-        SystemMessage(content=request.system_prompt),
+        SystemMessage(content=system),
         HumanMessage(content=user_message),
     ]
 
@@ -102,13 +109,24 @@ async def claude_sonnet_5_5_function(request: LLMRequest) -> dict:
     max_iterations = request.max_iterations if request.max_iterations is not None else 10
     total_input_tokens = 0
     total_output_tokens = 0
+    cache_read_tokens = 0
+    cache_write_tokens = 0
     final_response = None
+    # a second mark, moved by the API to the end of each request: what this loop has added so far
+    call_options = {"cache_control": CACHE} if request.tools else {}
 
     for iteration in range(max_iterations):
-        response = await client.ainvoke(messages)
+        response = await client.ainvoke(messages, **call_options)
         usage = response.usage_metadata or {}
         total_input_tokens += usage.get("input_tokens", 0)
         total_output_tokens += usage.get("output_tokens", 0)
+        # part of input_tokens: read from the cache, or written to it (under either name)
+        details = usage.get("input_token_details") or {}
+        cache_read_tokens += details.get("cache_read") or 0
+        cache_write_tokens += sum(
+            details.get(key) or 0
+            for key in ("cache_creation", "ephemeral_5m_input_tokens", "ephemeral_1h_input_tokens")
+        )
         _check_stop(response)
         # Append the whole reply unchanged: its thinking blocks must go back with it.
         messages.append(response)
@@ -145,8 +163,9 @@ async def claude_sonnet_5_5_function(request: LLMRequest) -> dict:
         raise RuntimeError(f"{MODEL_ID} did not finish within {max_iterations} iterations.")
 
     logger.info(
-        "%s [text] | identifier=%s | input=%d | output=%d",
-        MODEL_ID, request.llm_identifier, total_input_tokens, total_output_tokens,
+        "%s [text] | identifier=%s | input=%d (cache read=%d, written=%d) | output=%d",
+        MODEL_ID, request.llm_identifier, total_input_tokens, cache_read_tokens, cache_write_tokens,
+        total_output_tokens,
     )
     return LLMResponse(
         response=_text_of(final_response.content),
