@@ -12,7 +12,10 @@ MODEL_ID = "claude-sonnet-5-5"
 DISPLAY_NAME = "Claude Sonnet 5.5"
 SUPPORTS_STRUCTURED_OUTPUT = True
 SUPPORTS_TOOLS = True
-# Anthropic keeps what was sent for 5 minutes; reading it back costs a fraction of sending it again
+# Anthropic keeps what was sent for a while; reading it back costs a fraction of sending it again. Each read restarts
+# the clock. The tools and system prompt are kept an hour, as questions are often minutes apart; a question's own
+# steps follow within seconds, so 5 minutes, which is cheaper to store, is enough for them.
+STABLE_CACHE = {"type": "ephemeral", "ttl": "1h"}
 CACHE = {"type": "ephemeral"}
 NOTES = (
     "Called on the Anthropic API, not Bedrock. temperature is accepted but ignored: "
@@ -62,7 +65,7 @@ async def claude_sonnet_5_5_function(request: LLMRequest) -> dict:
     # prompt, the same for every question. Without tools there is one call and nothing would read the cache.
     system = request.system_prompt
     if request.tools and system:
-        system = [{"type": "text", "text": system, "cache_control": CACHE}]
+        system = [{"type": "text", "text": system, "cache_control": STABLE_CACHE}]
     messages = [
         SystemMessage(content=system),
         HumanMessage(content=user_message),
