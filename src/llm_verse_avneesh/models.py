@@ -50,6 +50,13 @@ GROQ_MODEL_NAMES = frozenset({
 })
 
 
+# Anthropic-API model names. Listed explicitly because "claude" alone doesn't
+# identify them: claude-haiku-4-5 here is served by Bedrock.
+ANTHROPIC_MODEL_NAMES = frozenset({
+    "claude-sonnet-5-5",
+})
+
+
 # ─────────────────────────────────────────────────────────────
 # REQUEST MODEL
 # ─────────────────────────────────────────────────────────────
@@ -70,6 +77,7 @@ class LLMRequest(BaseModel):
     aws_secret_access_key: Optional[SecretStr] = None  # optional: not needed for Gemini/Groq
     google_api_key: Optional[SecretStr] = None       # optional: not needed for AWS/Groq
     groq_api_key: Optional[SecretStr] = None         # optional: not needed for AWS/Gemini
+    anthropic_api_key: Optional[SecretStr] = None    # optional: only for Anthropic-API models
     repo_name: str
     llm_identifier: str
     tools: Optional[List[Any]] = None
@@ -98,7 +106,8 @@ class LLMRequest(BaseModel):
         return v.strip() if v else None
 
     # Same emptiness check, but for the SecretStr credential fields.
-    @field_validator("aws_secret_access_key", "google_api_key", "groq_api_key")
+    @field_validator("aws_secret_access_key", "google_api_key", "groq_api_key",
+                     "anthropic_api_key")
     @classmethod
     def validate_optional_secrets(cls, v: Optional[SecretStr], info: Any) -> Optional[SecretStr]:
         if v is not None and not v.get_secret_value().strip():
@@ -179,6 +188,7 @@ class LLMRequest(BaseModel):
         """Ensure the right credentials are present for the chosen provider."""
         is_gemini = "gemini" in self.llm_name.lower()
         is_groq = self.llm_name in GROQ_MODEL_NAMES
+        is_anthropic = self.llm_name in ANTHROPIC_MODEL_NAMES
 
         if is_gemini:
             if not self.google_api_key:
@@ -189,6 +199,11 @@ class LLMRequest(BaseModel):
             if not self.groq_api_key:
                 raise ValueError(
                     "groq_api_key is required for Groq models"
+                )
+        elif is_anthropic:
+            if not self.anthropic_api_key:
+                raise ValueError(
+                    "anthropic_api_key is required for Anthropic models"
                 )
         else:
             if not self.aws_access_key_id or not self.aws_secret_access_key:

@@ -1,6 +1,6 @@
 # llm-verse-avneesh
 
-Async LLM router across AWS Bedrock (Claude, Amazon Nova), Google Gemini, and Groq (GPT OSS, Qwen).
+Async LLM router across AWS Bedrock (Claude, Amazon Nova), Google Gemini, Groq (GPT OSS, Qwen), and the Anthropic API (Claude Sonnet 5.5).
 
 A single `Router.get_response(...)` call validates its input, dispatches to
 the requested model by name, and always returns a plain `dict` shaped like
@@ -13,7 +13,8 @@ underlying provider handled the call.
 pip install "llm-verse-avneesh[aws]"      # Bedrock (Claude, Nova) only
 pip install "llm-verse-avneesh[google]"   # Gemini only
 pip install "llm-verse-avneesh[groq]"     # Groq (GPT OSS, Qwen) only
-pip install "llm-verse-avneesh[all]"      # all three
+pip install "llm-verse-avneesh[anthropic]" # Anthropic API (Claude Sonnet 5.5)
+pip install "llm-verse-avneesh[all]"      # all four
 ```
 
 ## Usage
@@ -44,7 +45,8 @@ asyncio.run(main())
 ```
 
 For Gemini, pass `google_api_key` instead of the AWS credential fields. For
-Groq, pass `groq_api_key` instead. For `qwen-3.6-27b` (the only vision-capable
+Groq, pass `groq_api_key` instead. For `claude-sonnet-5-5`, pass
+`anthropic_api_key` (`temperature` is still required but ignored). For `qwen-3.6-27b` (the only vision-capable
 model here), pass `images=[...]` (URLs or `data:image/...;base64,...` URIs,
 max 5) alongside `user_prompt` to include images in the request.
 
@@ -76,6 +78,7 @@ model — not an internal AWS/Anthropic model ID. (See `list_models()` /
 
 | `llm_name`                 | Provider | Notes                                  |
 |-----------------------------|----------|-----------------------------------------|
+| `claude-sonnet-5-5`         | Anthropic | plain text / structured output; pass `tools=[...]` for an agentic tool-calling loop |
 | `claude-haiku-4-5`          | Bedrock  | plain text / structured output; pass `tools=[...]` for an agentic tool-calling loop |
 | `nova-lite`                 | Bedrock  | plain text / structured output; pass `tools=[...]` for an agentic tool-calling loop |
 | `nova-2-lite`                | Bedrock  | plain text / structured output; pass `tools=[...]` for an agentic tool-calling loop |
@@ -99,7 +102,7 @@ model — not an internal AWS/Anthropic model ID. (See `list_models()` /
 
 ## Credentials
 
-`aws_secret_access_key`, `google_api_key`, and `groq_api_key` are stored as
+`aws_secret_access_key`, `google_api_key`, `groq_api_key`, and `anthropic_api_key` are stored as
 `pydantic.SecretStr` so they don't leak into `repr()`, `str()`, logs, or
 `model_dump()` output by accident. Call `.get_secret_value()` only at the
 point where a client needs the raw value.

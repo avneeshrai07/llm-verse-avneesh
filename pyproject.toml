@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "llm-verse-avneesh"
-version = "0.2.0"
-description = "Async LLM router across AWS Bedrock, Google Gemini, and Groq providers"
+version = "0.2.1"
+description = "Async LLM router across AWS Bedrock, Google Gemini, Groq, and Anthropic providers"
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
@@ -13,7 +13,7 @@ authors = [
     { name = "Avneesh Rai", email = "ofc.avneesh@gmail.com" },
 ]
 requires-python = ">=3.10"
-keywords = ["llm", "router", "bedrock", "gemini", "groq", "claude", "nova", "langchain"]
+keywords = ["llm", "router", "bedrock", "gemini", "groq", "claude", "anthropic", "nova", "langchain"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
@@ -40,8 +40,11 @@ google = [
 groq = [
     "langchain-groq>=1.0",
 ]
+anthropic = [
+    "langchain-anthropic>=1.0",
+]
 all = [
-    "llm-verse-avneesh[aws,google,groq]",
+    "llm-verse-avneesh[aws,google,groq,anthropic]",
 ]
 dev = [
     "llm-verse-avneesh[all]",

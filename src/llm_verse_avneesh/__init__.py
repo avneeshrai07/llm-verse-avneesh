@@ -15,7 +15,7 @@ from .help import (
 )
 
 # CRITICAL: triggers @register()/@register_embedding() decorators. Each
-# provider family's SDK is an optional extra (aws/google/groq in
+# provider family's SDK is an optional extra (aws/google/groq/anthropic in
 # pyproject.toml) -- guard each group with try/except ImportError so
 # installing only one extra doesn't require the others' SDKs to be present.
 # An unavailable provider is simply absent from list_models()/registry
@@ -39,6 +39,11 @@ try:
     from .providers.groq import gpt_oss_120b                     # noqa: F401
     from .providers.groq import gpt_oss_20b                      # noqa: F401
     from .providers.groq import qwen_3_6_27b                     # noqa: F401
+except ImportError:
+    pass
+
+try:
+    from .providers.anthropic import claude_sonnet_5_5           # noqa: F401
 except ImportError:
     pass
 

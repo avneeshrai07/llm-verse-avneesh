@@ -8,6 +8,7 @@ from llm_verse_avneesh.exceptions import ProviderNotFoundError
 
 
 EXPECTED_PROVIDERS = {
+    "claude-sonnet-5-5",
     "claude-haiku-4-5",
     "nova-lite",
     "nova-2-lite",

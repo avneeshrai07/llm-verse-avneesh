@@ -155,3 +155,19 @@ def test_underscore_prefixed_pydantic_model_rejected():
 
     with pytest.raises(ValidationError, match="underscore"):
         make_request(pydantic_model=_PrivateLookingSchema)
+
+
+def test_anthropic_model_needs_only_anthropic_key():
+    fields = dict(
+        llm_name="claude-sonnet-5-5",
+        system_prompt="s",
+        user_prompt="u",
+        temperature=0.5,
+        max_tokens=100,
+        repo_name="r",
+        llm_identifier="i",
+    )
+    with pytest.raises(ValidationError, match="anthropic_api_key"):
+        LLMRequest(**fields)
+    request = LLMRequest(**fields, anthropic_api_key="fake-key-not-real")
+    assert "fake-key-not-real" not in repr(request)

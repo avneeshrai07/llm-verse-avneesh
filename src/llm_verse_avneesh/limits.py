@@ -27,6 +27,8 @@ class ModelLimits(NamedTuple):
 _DEFAULT_LIMITS = ModelLimits(temperature_max=1.0, max_output_tokens=4096)
 
 MODEL_LIMITS: dict[str, ModelLimits] = {
+    # Capped well below the model's own maximum: the handler doesn't stream.
+    "claude-sonnet-5-5": ModelLimits(temperature_max=1.0, max_output_tokens=16000),
     "claude-haiku-4-5": ModelLimits(temperature_max=1.0, max_output_tokens=64000),
     "nova-lite": ModelLimits(temperature_max=1.0, max_output_tokens=5000),
     "nova-2-lite": ModelLimits(temperature_max=1.0, max_output_tokens=5000),

@@ -43,6 +43,10 @@ _GROQ_REQUIRED = {
     "groq_api_key": "Groq API key for the Groq API.",
 }
 
+_ANTHROPIC_REQUIRED = {
+    "anthropic_api_key": "Anthropic API key.",
+}
+
 _STRUCTURED_OPTIONAL = {
     "pydantic_model": "A BaseModel subclass - if given, the response is parsed into it instead of returned as plain text.",
 }
@@ -99,6 +103,8 @@ def model_info(llm_name: str) -> dict[str, Any]:
         required.update(_GOOGLE_REQUIRED)
     elif provider == "groq":
         required.update(_GROQ_REQUIRED)
+    elif provider == "anthropic":
+        required.update(_ANTHROPIC_REQUIRED)
     else:
         required.update(_AWS_REQUIRED)
 

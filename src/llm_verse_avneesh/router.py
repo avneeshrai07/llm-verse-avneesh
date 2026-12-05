@@ -45,6 +45,8 @@ class Router:
         google_api_key: Optional[str | SecretStr] = None,
         # ── Groq (optional for AWS/Gemini) ────────────────────
         groq_api_key: Optional[str | SecretStr] = None,
+        # ── Anthropic API ─────────────────────────────────────
+        anthropic_api_key: Optional[str | SecretStr] = None,
         # ── Agentic ───────────────────────────────────────────
         tools: Optional[List[Any]] = None,
         max_iterations: Optional[int] = None,
@@ -55,8 +57,8 @@ class Router:
         Call the model registered as `llm_name` and return its response.
 
         See llm_verse_avneesh.model_info(llm_name) for which arguments a given
-        model actually requires/accepts - e.g. Gemini/Groq models need
-        google_api_key/groq_api_key instead of the AWS credential arguments,
+        model actually requires/accepts - e.g. Gemini/Groq/Anthropic models need
+        google_api_key/groq_api_key/anthropic_api_key instead of the AWS credential arguments,
         only some models accept `tools`/`max_iterations`, and only vision-
         capable models (currently qwen-3.6-27b) act on `images`.
         """
@@ -76,6 +78,7 @@ class Router:
                 aws_secret_access_key=aws_secret_access_key,
                 google_api_key=google_api_key,
                 groq_api_key=groq_api_key,
+                anthropic_api_key=anthropic_api_key,
                 repo_name=repo_name,
                 llm_identifier=llm_identifier,
                 tools=tools,
