@@ -52,6 +52,8 @@ class Router:
         max_iterations: Optional[int] = None,
         # ── Vision ─────────────────────────────────────────────
         images: Optional[List[str]] = None,
+        # ── Anthropic effort: low | medium | high | xhigh | max ──
+        effort: Optional[str] = None,
     ) -> dict[str, Any]:
         """
         Call the model registered as `llm_name` and return its response.
@@ -84,6 +86,7 @@ class Router:
                 tools=tools,
                 max_iterations=max_iterations,
                 images=images,
+                effort=effort,
             )
         except Exception as exc:
             raise RouterValidationError(f"Invalid input: {exc}") from exc

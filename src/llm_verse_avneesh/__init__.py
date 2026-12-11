@@ -32,6 +32,9 @@ except ImportError:
 
 try:
     from .providers.gemini import gemini_3_1_flash_lite          # noqa: F401
+    from .providers.gemini import gemini_3_5_flash_lite          # noqa: F401
+    from .providers.gemini import gemini_3_8_flash               # noqa: F401
+    from .providers.gemini import gemini_4_hydrogen              # noqa: F401
 except ImportError:
     pass
 
@@ -44,6 +47,8 @@ except ImportError:
 
 try:
     from .providers.anthropic import claude_sonnet_5_5           # noqa: F401
+    from .providers.anthropic import claude_opus_5_5             # noqa: F401
+    from .providers.anthropic import claude_haiku_5_5            # noqa: F401
 except ImportError:
     pass
 

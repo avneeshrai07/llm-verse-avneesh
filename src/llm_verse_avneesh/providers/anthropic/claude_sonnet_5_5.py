@@ -12,6 +12,7 @@ MODEL_ID = "claude-sonnet-5-5"
 DISPLAY_NAME = "Claude Sonnet 5.5"
 SUPPORTS_STRUCTURED_OUTPUT = True
 SUPPORTS_TOOLS = True
+SUPPORTS_EFFORT = True
 # Anthropic keeps what was sent for a while; reading it back costs a fraction of sending it again. Each read restarts
 # the clock. The tools and system prompt are kept an hour, as questions are often minutes apart; a question's own
 # steps follow within seconds, so 5 minutes, which is cheaper to store, is enough for them.
@@ -52,7 +53,7 @@ async def claude_sonnet_5_5_function(request: LLMRequest) -> dict:
         model=MODEL_ID,
         api_key=request.anthropic_api_key.get_secret_value(),
         max_tokens=request.max_tokens,
-        effort="medium",                          # low | medium | high | xhigh | max
+        effort=request.effort,                    # low | medium | high | xhigh | max, or None
         betas=["server-side-fallback-2026-07-01"],
         model_kwargs={"fallbacks": "default"},
     )

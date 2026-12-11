@@ -37,11 +37,18 @@ AWSRegion = Literal[
 
 
 # ─────────────────────────────────────────────────────────────
-# GROQ REGISTRY NAMES
+# REGISTRY NAMES BY PROVIDER
 # ─────────────────────────────────────────────────────────────
-# Groq model names don't share a common substring the way "gemini" does,
-# so credential validation below keys off this explicit set instead of a
-# name-pattern check.
+# Credential validation below keys off these sets. A name in none of them is
+# treated as AWS/Bedrock, so every new non-Bedrock model must be added here.
+
+GEMINI_MODEL_NAMES = frozenset({
+    "gemini-3.1-flash-lite",
+    "gemini-3.5-flash-lite",
+    "gemini-3.8-flash",
+    "gemini-4-hydrogen",
+})
+
 
 GROQ_MODEL_NAMES = frozenset({
     "gpt-oss-120b",
@@ -54,6 +61,8 @@ GROQ_MODEL_NAMES = frozenset({
 # identify them: claude-haiku-4-5 here is served by Bedrock.
 ANTHROPIC_MODEL_NAMES = frozenset({
     "claude-sonnet-5-5",
+    "claude-opus-5-5",
+    "claude-haiku-5-5",
 })
 
 
@@ -63,7 +72,7 @@ ANTHROPIC_MODEL_NAMES = frozenset({
 
 class LLMRequest(BaseModel):
     llm_name: str
-    region_name: Optional[AWSRegion] = None    # optional: not needed for Gemini/Groq
+    region_name: Optional[AWSRegion] = None    # only for AWS/Bedrock models
     system_prompt: str
     user_prompt: str
     context: str | None = None
@@ -73,15 +82,18 @@ class LLMRequest(BaseModel):
     # SecretStr: prevents credentials leaking into repr(), logs, or
     # model_dump()/model_dump_json() output by accident. Call
     # .get_secret_value() at the point of use (inside a provider handler).
-    aws_access_key_id: Optional[str] = None    # optional: not needed for Gemini/Groq
-    aws_secret_access_key: Optional[SecretStr] = None  # optional: not needed for Gemini/Groq
-    google_api_key: Optional[SecretStr] = None       # optional: not needed for AWS/Groq
-    groq_api_key: Optional[SecretStr] = None         # optional: not needed for AWS/Gemini
-    anthropic_api_key: Optional[SecretStr] = None    # optional: only for Anthropic-API models
+    aws_access_key_id: Optional[str] = None    # only for AWS/Bedrock models
+    aws_secret_access_key: Optional[SecretStr] = None  # only for AWS/Bedrock models
+    google_api_key: Optional[SecretStr] = None       # only for Gemini models
+    groq_api_key: Optional[SecretStr] = None         # only for Groq models
+    anthropic_api_key: Optional[SecretStr] = None    # only for Anthropic-API models
     repo_name: str
     llm_identifier: str
     tools: Optional[List[Any]] = None
     max_iterations: Optional[int] = None
+    # How hard the model works on the answer. Only the Anthropic-API models use it;
+    # left out, nothing is sent and the model applies its own default.
+    effort: Optional[Literal["low", "medium", "high", "xhigh", "max"]] = None
     # Image URLs or base64 data URIs (e.g. "data:image/jpeg;base64,...") for
     # vision-capable models. Ignored by models that don't support vision.
     images: Optional[List[str]] = None
@@ -186,7 +198,7 @@ class LLMRequest(BaseModel):
     @model_validator(mode="after")
     def validate_provider_credentials(self) -> "LLMRequest":
         """Ensure the right credentials are present for the chosen provider."""
-        is_gemini = "gemini" in self.llm_name.lower()
+        is_gemini = self.llm_name in GEMINI_MODEL_NAMES
         is_groq = self.llm_name in GROQ_MODEL_NAMES
         is_anthropic = self.llm_name in ANTHROPIC_MODEL_NAMES
 

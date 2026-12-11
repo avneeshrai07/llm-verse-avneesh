@@ -56,6 +56,10 @@ _TOOLS_OPTIONAL = {
     "max_iterations": "Max tool-calling loop iterations (default 10, max 50). Only meaningful when `tools` is given.",
 }
 
+_EFFORT_OPTIONAL = {
+    "effort": "low, medium, high, xhigh or max. Higher thinks longer and costs more. If omitted, the model's own default applies.",
+}
+
 _VISION_OPTIONAL = {
     "images": "A list of image URLs or base64 data URIs for vision input. Ignored by non-vision models.",
 }
@@ -113,6 +117,8 @@ def model_info(llm_name: str) -> dict[str, Any]:
         optional.update(_STRUCTURED_OPTIONAL)
     if getattr(module, "SUPPORTS_TOOLS", False):
         optional.update(_TOOLS_OPTIONAL)
+    if getattr(module, "SUPPORTS_EFFORT", False):
+        optional.update(_EFFORT_OPTIONAL)
     if getattr(module, "SUPPORTS_VISION", False):
         optional.update(_VISION_OPTIONAL)
 
